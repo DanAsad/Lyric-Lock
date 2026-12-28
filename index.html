@@ -5,18 +5,21 @@
 <meta name="referrer" content="no-referrer">
 <title>Lyric Lock</title>
 <body>
-<p>Lyric Lock: this page passes lyric lines from a helper on your own PC to a Deadlock HUD mod. It stores and sends nothing.</p>
+<p>Lyric Lock: this page passes lyric lines from a small app on your own PC to a Deadlock HUD mod. It keeps your lyric settings in this browser and sends nothing anywhere else.</p>
 <script>
-// Title format, read by the mod: DLL1|seq|show or hide|holdMs|position|size|opacity|text
-// Text is last, so a "|" inside a lyric is harmless. For "hide" the text is a reason, for logging only.
+// To the mod: the title, as DLL2|seq|kind|{JSON}. Kinds: show, hide, song, prefs. The lyric text is always last.
+// From the mod: the part of the address after #, as JSON: {n: counter, prefs: {...}, songSync: ms}, or {n: counter} to ask for the saved ones.
 "use strict";
 
 const ENDPOINT = "http://127.0.0.1:38917/v1/state";
 const POLL_MS = 300;
 const RETRY_MS = 1000;
 const MISSING_MS = 3000;
-const MAX_LINE_MS = 12000; // nothing stays on screen longer, even if the next line is minutes away
-const NO_LOOK = { pos: "", size: "", opacity: "" };
+const MAX_LINE_MS = 12000;  // nothing stays on screen longer, even if the next line is minutes away
+const TITLE_GAP_MS = 60;    // titles set faster than this can be merged, and the mod would miss one
+const SONGS_KEPT = 300;
+const SEEK_MS = 1500;        // a jump bigger than this moves the song title's progress bar
+const MAX_SYNC_MS = 5000;
 
 let seq = Date.now(); // time-based, so a reloaded page never repeats a title
 let published = "";
@@ -25,37 +28,86 @@ let lines = [];
 let receivedAt = 0;
 let lastOk = performance.now();
 let boundary = 0;
+let songSent = "";
+let songStart = 0;
+let prefs = load("ll.prefs") || {};
+let songSyncs = load("ll.songs") || [];
 
-function publish(kind, key, holdMs, look, text) {
-  const id = [kind, key, look.pos, look.size, look.opacity, text].join("|");
-  if (id === published) return;
-  published = id;
-  seq++;
-  document.title = ["DLL1", seq, kind, Math.round(holdMs), look.pos, look.size, look.opacity, text].join("|");
+function load(key) {
+  try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+}
+function save(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch {} // still applies until the game closes
+}
+
+const queue = [];
+let sending = false;
+function send(kind, data) {
+  // Only the newest show or hide matters. A queued one that never went out is dropped.
+  if (kind === "show" || kind === "hide") {
+    const old = queue.findIndex((q) => q.kind === "show" || q.kind === "hide");
+    if (old >= 0) queue.splice(old, 1);
+  }
+  queue.push({ kind, data, at: performance.now() });
+  if (!sending) next();
+}
+function next() {
+  const item = queue.shift();
+  sending = !!item;
+  if (!item) return;
+  if (item.data.hold) item.data.hold = Math.max(0, Math.round(item.data.hold - (performance.now() - item.at)));
+  document.title = "DLL2|" + ++seq + "|" + item.kind + "|" + JSON.stringify(item.data);
+  setTimeout(next, TITLE_GAP_MS);
 }
 
 function hide(reason) {
-  publish("hide", "", 0, NO_LOOK, reason);
+  if (published === "hide " + reason) return;
+  published = "hide " + reason;
+  send("hide", { text: reason });
+}
+
+const songSync = () => (state && state.song && songSyncs.find((s) => s[0] === state.song) || [0, 0])[1];
+const syncOf = (ms) => Number.isFinite(ms) ? Math.max(-MAX_SYNC_MS, Math.min(MAX_SYNC_MS, ms)) : 0;
+
+function sendPrefs() {
+  send("prefs", { prefs, songSync: songSync() });
+}
+
+function sendSong(now) {
+  const id = [state.song, state.playing, state.hue].join("|");
+  const start = performance.now() - now;
+  if (id === songSent && (!state.playing || Math.abs(start - songStart) < SEEK_MS)) return;
+  songStart = start;
+  const changed = songSent.split("|").slice(0, -2).join("|") !== state.song;
+  songSent = id;
+  if (changed) sendPrefs(); // this song may have its own sync
+  send("song", { playing: state.playing, at: Math.round(now), length: state.durationMs, hue: state.hue, artist: state.artist || "", title: state.title || "" });
 }
 
 function render() {
   clearTimeout(boundary);
+  const now = state.positionMs + performance.now() - receivedAt + syncOf(prefs.sync) + syncOf(songSync());
+  sendSong(now);
   if (!state.playing) return hide("paused");
   if (!lines.length) return hide("no lyrics");
 
-  const now = state.positionMs + performance.now() - receivedAt;
   let index = -1;
   while (index + 1 < lines.length && lines[index + 1].t <= now) index++;
 
-  const next = index + 1 < lines.length ? lines[index + 1].t : Infinity;
+  const nextAt = index + 1 < lines.length ? lines[index + 1].t : Infinity;
   const line = lines[index];
   const text = line ? line.text.replace(/\s+/g, " ").trim().slice(0, 300) : "";
-  const end = line ? Math.min(next, line.t + MAX_LINE_MS) : next;
+  const end = line ? Math.min(nextAt, line.t + MAX_LINE_MS) : nextAt;
 
-  if (text && now < end) publish("show", state.id + index, end - now, state.look, text);
-  else hide("gap");
+  if (text && now < end) {
+    const id = ["show", state.id, index, state.hue].join(" ");
+    if (id !== published) {
+      published = id;
+      send("show", { hold: end - now, hue: state.hue, text });
+    }
+  } else hide("gap");
 
-  const wake = now < end ? end : next;
+  const wake = now < end ? end : nextAt;
   if (wake !== Infinity) boundary = setTimeout(render, wake - now + 1);
 }
 
@@ -66,7 +118,7 @@ async function poll() {
     const response = await fetch(ENDPOINT + have, { cache: "no-store", signal: AbortSignal.timeout(2000) });
     if (!response.ok) throw new Error("HTTP " + response.status);
     const fresh = await response.json();
-    if (fresh.v !== 1) throw new Error("helper version " + fresh.v);
+    if (fresh.v !== 2) throw new Error("player version " + fresh.v);
     if (fresh.lines) lines = fresh.lines;
     else if (!fresh.id) lines = [];
     state = fresh;
@@ -75,15 +127,32 @@ async function poll() {
   } catch (error) {
     if (performance.now() - lastOk > MISSING_MS) {
       clearTimeout(boundary);
-      state = null; // forces a full reload of the lines when the helper returns
-      hide("no helper: " + error.message);
+      state = null; // forces a full reload of the lines when the player returns
+      songSent = "";
+      hide("no player: " + error.message);
       delay = RETRY_MS;
     }
   }
   setTimeout(poll, delay);
 }
 
+function onMessage() {
+  let message;
+  try { message = JSON.parse(decodeURIComponent(location.hash.slice(1))); } catch { return; }
+  if (!message || typeof message !== "object") return;
+  if (message.prefs && typeof message.prefs === "object") save("ll.prefs", prefs = message.prefs);
+  if (Number.isFinite(message.songSync) && state && state.song) {
+    songSyncs = songSyncs.filter((s) => s[0] !== state.song);
+    if (message.songSync) songSyncs.unshift([state.song, syncOf(message.songSync)]);
+    save("ll.songs", songSyncs = songSyncs.slice(0, SONGS_KEPT));
+  }
+  if (!message.prefs) sendPrefs();
+  else if (state) render();
+}
+addEventListener("hashchange", onMessage);
+
 hide("starting, Chrome " + (/Chrome\/(\d+)/.exec(navigator.userAgent) || [0, "?"])[1]);
+if (location.hash.length > 1) onMessage(); else sendPrefs();
 poll();
 </script>
 </body>
