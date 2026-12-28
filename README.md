@@ -204,4 +204,9 @@ and nobody can answer that inside the game. If `console.log` says "no player" fo
 - The look was inspired by the Minecraft mod *Show the Lyrics*. None of its code is used.
 - Built with the community's Reduced CSDK and [Source 2 Viewer](https://github.com/ValveResourceFormat/ValveResourceFormat).
 
+## Licence
+
+[MIT](LICENSE): use, change and share the code as you like, as long as you keep the copyright notice.
+That covers Lyric Lock's own code, not anything of Valve's, such as the game scenery in the pictures and the game layout file the mod extends.
+
 Deadlock, Steam and Valve are trademarks of Valve Corporation. Lyrics belong to their owners and aren't included in this project.
