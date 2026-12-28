@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; connect-src http://127.0.0.1:38917">
+<meta name="referrer" content="no-referrer">
+<title>Lyric Lock</title>
+<body>
+<p>Lyric Lock: this page passes lyric lines from a helper on your own PC to a Deadlock HUD mod. It stores and sends nothing.</p>
+<script>
+// Title format, read by the mod: DLL1|seq|show or hide|holdMs|position|size|opacity|text
+// Text is last, so a "|" inside a lyric is harmless. For "hide" the text is a reason, for logging only.
+"use strict";
+
+const ENDPOINT = "http://127.0.0.1:38917/v1/state";
+const POLL_MS = 300;
+const RETRY_MS = 1000;
+const MISSING_MS = 3000;
+const MAX_LINE_MS = 12000; // nothing stays on screen longer, even if the next line is minutes away
+const NO_LOOK = { pos: "", size: "", opacity: "" };
+
+let seq = Date.now(); // time-based, so a reloaded page never repeats a title
+let published = "";
+let state = null;
+let lines = [];
+let receivedAt = 0;
+let lastOk = performance.now();
+let boundary = 0;
+
+function publish(kind, key, holdMs, look, text) {
+  const id = [kind, key, look.pos, look.size, look.opacity, text].join("|");
+  if (id === published) return;
+  published = id;
+  seq++;
+  document.title = ["DLL1", seq, kind, Math.round(holdMs), look.pos, look.size, look.opacity, text].join("|");
+}
+
+function hide(reason) {
+  publish("hide", "", 0, NO_LOOK, reason);
+}
+
+function render() {
+  clearTimeout(boundary);
+  if (!state.playing) return hide("paused");
+  if (!lines.length) return hide("no lyrics");
+
+  const now = state.positionMs + performance.now() - receivedAt;
+  let index = -1;
+  while (index + 1 < lines.length && lines[index + 1].t <= now) index++;
+
+  const next = index + 1 < lines.length ? lines[index + 1].t : Infinity;
+  const line = lines[index];
+  const text = line ? line.text.replace(/\s+/g, " ").trim().slice(0, 300) : "";
+  const end = line ? Math.min(next, line.t + MAX_LINE_MS) : next;
+
+  if (text && now < end) publish("show", state.id + index, end - now, state.look, text);
+  else hide("gap");
+
+  const wake = now < end ? end : next;
+  if (wake !== Infinity) boundary = setTimeout(render, wake - now + 1);
+}
+
+async function poll() {
+  let delay = POLL_MS;
+  try {
+    const have = state && state.id ? "?have=" + encodeURIComponent(state.id) : "";
+    const response = await fetch(ENDPOINT + have, { cache: "no-store", signal: AbortSignal.timeout(2000) });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    const fresh = await response.json();
+    if (fresh.v !== 1) throw new Error("helper version " + fresh.v);
+    if (fresh.lines) lines = fresh.lines;
+    else if (!fresh.id) lines = [];
+    state = fresh;
+    receivedAt = lastOk = performance.now();
+    render();
+  } catch (error) {
+    if (performance.now() - lastOk > MISSING_MS) {
+      clearTimeout(boundary);
+      state = null; // forces a full reload of the lines when the helper returns
+      hide("no helper: " + error.message);
+      delay = RETRY_MS;
+    }
+  }
+  setTimeout(poll, delay);
+}
+
+hide("starting, Chrome " + (/Chrome\/(\d+)/.exec(navigator.userAgent) || [0, "?"])[1]);
+poll();
+</script>
+</body>
+</html>
