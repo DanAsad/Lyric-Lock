@@ -1,0 +1,16 @@
+<!-- Host layout from Deadlock build 6965. Only the dl_ includes are ours. Re-check after game updates. -->
+<root>
+	<styles>
+		<include src="s2r://panorama/styles/hud_screen_effects_low_health.vcss_c" />
+		<include src="s2r://panorama/styles/dl_lyrics.vcss_c" />
+		<include src="s2r://panorama/styles/dl_menu.vcss_c" />
+	</styles>
+	<scripts>
+		<include src="s2r://panorama/scripts/dl_options.vjs_c" />
+		<include src="s2r://panorama/scripts/dl_menu.vjs_c" />
+		<include src="s2r://panorama/scripts/dl_lyrics.vjs_c" />
+	</scripts>
+	<Panel hittest="false">
+		<Panel id="low_health_effect" />
+	</Panel>
+</root>

@@ -1,0 +1,7 @@
+bin/
+obj/
+# Built files. Downloads are on the Releases page.
+dist/
+release/
+# Files taken out of the game, for comparing after an update. They belong to Valve.
+reference/

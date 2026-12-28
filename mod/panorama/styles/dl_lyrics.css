@@ -1,0 +1,211 @@
+/* Lyric Lock: the lyrics. Every property here is used in Deadlock's own stylesheets.
+   Sizes are for a 1080p screen; the game scales them to yours.
+   Font sizes, colours, places and every movement of the lyrics are set by dl_lyrics.js from the player's choices.
+   Don't add transitions to them: the game times those by the look a panel is leaving, not the one it is going to. */
+
+#DLLyricsRoot,
+.DLLyricsHolder
+{
+	width: 100%;
+	height: 100%;
+}
+
+.DLLyricsHolder { perspective: 1000; }
+
+/* ---- Where a line starts from. The script moves and turns it from there. Every line has 60px of space round it. ---- */
+
+.DLLyricsAnchor
+{
+	horizontal-align: center;
+	vertical-align: center;
+	overflow: noclip;
+}
+
+.DLLyricsAnchor.AtBottom
+{
+	vertical-align: bottom;
+	margin-bottom: 200px;
+}
+
+.DLLyricsAnchor.AtTop { vertical-align: top; margin-top: 90px; }
+
+.DLLyricsAnchor.AtLeft
+{
+	horizontal-align: left;
+	vertical-align: bottom;
+	margin-bottom: 240px;
+}
+
+/* ---- One line. Two of these take turns, so one can leave while the next appears. ---- */
+
+.DLLyricsBlock { overflow: noclip; }
+
+/* The game cuts a fading or part-transparent panel off at its own edge, so the padding keeps glows whole. */
+.DLLyricsStack
+{
+	padding: 60px;
+	flow-children: down;
+	horizontal-align: center;
+	overflow: noclip;
+}
+
+/* ---- Rows and letters. Every box is larger than its text, so nothing is cut off while it moves or fades.
+   Negative margins take that room back, so letters and rows still sit together. ---- */
+
+.DLLyricsRow
+{
+	width: 100%;
+	height: 64px; /* the margins take this back, so an empty row takes no room */
+	margin-top: -32px;
+	margin-bottom: -32px;
+	overflow: noclip;
+}
+
+.DLLyricsRowLine
+{
+	flow-children: right;
+	horizontal-align: left;
+	height: 100%;
+	overflow: noclip;
+}
+
+.DLLyricsLetter,
+.DLLyricsGlow
+{
+	vertical-align: bottom;
+	white-space: nowrap;
+	overflow: noclip;
+	letter-spacing: 0px;
+}
+
+.DLLyricsLetter { padding: 16px; margin-left: -16px; margin-right: -16px; }
+
+.DLLyricsGlow
+{
+	padding: 24px;
+	margin-left: -24px;
+	margin-right: -24px;
+}
+
+.SpacingTight .DLLyricsLetter, .SpacingTight .DLLyricsGlow { letter-spacing: -1px; }
+.SpacingWide .DLLyricsLetter, .SpacingWide .DLLyricsGlow { letter-spacing: 3px; }
+.Bold .DLLyricsLetter, .Bold .DLLyricsGlow { font-weight: bold; }
+
+/* ---- Sparkles: small four-pointed stars ---- */
+
+.DLLyricsSky
+{
+	horizontal-align: center;
+	vertical-align: center;
+	overflow: noclip;
+}
+
+@keyframes 'DLLyricsTwinkle'
+{
+	0%
+	{
+		opacity: 0;
+		transform: rotateZ(0deg) scale3d(0.1, 0.1, 1);
+	}
+
+	50%
+	{
+		opacity: 1;
+		transform: rotateZ(25deg) scale3d(1, 1, 1);
+	}
+
+	100%
+	{
+		opacity: 0;
+		transform: rotateZ(0deg) scale3d(0.1, 0.1, 1);
+	}
+}
+
+.DLLyricsSpark
+{
+	width: 13px;
+	height: 13px;
+	opacity: 0;
+	animation-name: DLLyricsTwinkle;
+	animation-duration: 1.5s;
+	animation-timing-function: ease-in-out;
+	animation-iteration-count: infinite;
+}
+
+.DLLyricsRay
+{
+	horizontal-align: center;
+	vertical-align: center;
+	background-color: gradient( radial, 50% 50%, 0% 0%, 50% 50%, from( #ffffffee ), to( #ffffff00 ) );
+}
+
+.DLLyricsRay.Tall { width: 4px; height: 100%; }
+.DLLyricsRay.Wide { width: 100%; height: 4px; }
+
+.DLLyricsSpark.Late1 { animation-delay: 0.5s; animation-duration: 1.9s; }
+.DLLyricsSpark.Late2 { animation-delay: 1s; animation-duration: 2.3s; }
+
+.SparkleOff .DLLyricsSky { visibility: collapse; }
+.SparkleFew .DLLyricsSpark.Late1, .SparkleFew .DLLyricsSpark.Late2 { visibility: collapse; }
+
+/* ---- Song title ---- */
+
+.DLLyricsCard
+{
+	flow-children: down;
+	width: 300px;
+	margin-left: 36px;
+	margin-right: 36px;
+	margin-top: 36px;
+	padding: 10px 14px;
+	background-color: gradient( linear, 0% 0%, 100% 0%, from( #000000aa ), to( #00000022 ) );
+	opacity: 0;
+	transform: translateX(-30px);
+	transition-property: opacity, transform;
+	transition-duration: 0.6s;
+	transition-timing-function: ease-out;
+}
+
+.DLLyricsCard.AtMiddle { vertical-align: center; margin-top: 0px; }
+.DLLyricsCard.OnRight { horizontal-align: right; }
+.DLLyricsCard.Shown { opacity: 0.85; transform: translateX(0px); }
+
+.DLLyricsCardTitle,
+.DLLyricsCardArtist
+{
+	width: 100%;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	font-family: Radiance, Retail Demo, Noto Sans, sans-serif;
+	font-size: 19px;
+	font-weight: bold;
+}
+
+.DLLyricsCardArtist
+{
+	font-size: 15px;
+	font-weight: normal;
+	color: #ffffffaa;
+}
+
+.DLLyricsCardBar
+{
+	width: 100%;
+	height: 3px;
+	margin-top: 8px;
+	background-color: #ffffff22;
+}
+
+.DLLyricsCardFill
+{
+	width: 0%;
+	height: 100%;
+}
+
+/* The page that feeds us. It has to be drawn to keep running, so it is tiny and nearly clear. */
+#DLLyricsBridge
+{
+	width: 2px;
+	height: 2px;
+	opacity: 0.01;
+}

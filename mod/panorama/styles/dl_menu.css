@@ -1,0 +1,425 @@
+/* Lyric Lock: the options menu in the Escape menu, made to match Deadlock's own settings page.
+   Every property here is used in the game's stylesheets, and every picture is one the game already has. */
+
+@define menuGreen: #5fe69e;
+@define menuInk: #10130d;
+@define menuText: #ffefd7;
+@define menuSoft: #ffefd7aa;
+@define menuDim: #ffefd766;
+@define menuFaint: #ffefd70a;
+@define menuFont: Radiance, Retail Demo, Noto Sans, sans-serif;
+@define menuNameFont: VALVEOracle, Reaver, sans-serif;
+@define menuPosterFont: VALVEPulp, Noto Sans, sans-serif;
+@define menuPaper: url("s2r://panorama/images/textures/paper_tile_1k_01_png.vtex");
+@define menuPaint: url("s2r://panorama/images/textures/paper_tile_1k_psd.vtex");
+@define menuBrush: url("s2r://panorama/images/buttons/button_nav_mask_threshold_psd.vtex");
+@define menuSpeckle: url("s2r://panorama/images/main_menu/text_speckle_mask_main_psd.vtex");
+
+#DLMenuRoot
+{
+	width: 100%;
+	height: 100%;
+}
+
+/* ---- Buttons. Green brushed paint wipes in behind them, as in the game's settings. ---- */
+
+.DLButton
+{
+	background-color: #10130d88;
+	border-radius: 4px;
+}
+
+.DLButton:hover { sound: "UI.Settings.Hover"; }
+.DLButton:active { sound: "UI.MainMenu.Activate"; transform: scale3d( 0.98, 0.98, 1 ); }
+
+.DLPaint
+{
+	width: 100%;
+	height: 100%;
+	background-image: menuPaint;
+	background-size: 100% 100%;
+	background-repeat: no-repeat;
+	wash-color: menuGreen;
+	brightness: 4;
+	opacity: 0.2;
+	opacity-mask: menuBrush;
+	opacity-mask-threshold: 100% 1%;
+}
+
+.DLButton:hover .DLPaint { opacity-mask-threshold: 2% 1%; }
+.DLButton.Selected .DLPaint { opacity: 1; opacity-mask-threshold: 2% 1%; }
+
+.DLButtonText
+{
+	horizontal-align: center;
+	vertical-align: center;
+	color: menuSoft;
+	font-family: menuFont;
+	font-size: 18px;
+	font-weight: semi-bold;
+	white-space: nowrap;
+}
+
+.DLButton:hover .DLButtonText { color: menuText; }
+.DLButton.Selected .DLButtonText { color: menuInk; }
+.DLButton.Off { opacity: 0.3; }
+
+/* The entry in the Escape menu's list, made to match the game's own smaller entries */
+.DLOpen
+{
+	horizontal-align: left;
+	margin-left: 22px;
+	background-color: #00000000;
+	overflow: noclip;
+}
+
+.DLOpenText
+{
+	height: 32px;
+	padding-top: 2px;
+	text-transform: uppercase;
+	color: #ffefd777;
+	font-family: menuPosterFont;
+	font-size: 24px;
+	font-weight: bold;
+	transition-property: color;
+	transition-duration: 0.1s;
+}
+
+.DLOpen:hover { sound: "UI.MainMenu.Hover"; }
+.DLOpen:active { sound: "UI.MainMenu.Activate"; }
+.DLOpen:hover .DLOpenText { color: #69e799; }
+
+/* ---- The window ---- */
+
+.DLMenu
+{
+	visibility: collapse;
+	flow-children: down;
+	horizontal-align: right;
+	vertical-align: center;
+	margin-right: 60px;
+	width: 1080px;
+	height: 900px;
+	background-color: #1b1a16;
+	background-image: menuPaper;
+	background-size: 100% 100%;
+	background-repeat: no-repeat;
+	border: 2px solid #ffefd711;
+	box-shadow: #000000aa 0px 0px 40px 4px;
+	overflow: clip;
+}
+
+#DLMenuRoot.Open .DLMenu { visibility: visible; }
+
+.DLHeader
+{
+	flow-children: right;
+	width: 100%;
+	height: 92px;
+	padding-right: 24px;
+}
+
+/* The red slab from the Escape menu */
+.DLBanner
+{
+	vertical-align: center;
+	width: 330px;
+	height: 74px;
+	margin-left: 14px;
+	margin-right: 28px;
+	background-image: url("s2r://panorama/images/main_menu/exit_bg.vsvg");
+	background-size: 100% 100%;
+	pre-transform-rotate2d: -2deg;
+	overflow: noclip;
+}
+
+.DLTitle
+{
+	horizontal-align: center;
+	vertical-align: center;
+	color: menuText;
+	font-family: menuPosterFont;
+	font-size: 42px;
+	font-weight: bold;
+	text-transform: uppercase;
+	white-space: nowrap;
+	opacity-mask: menuSpeckle 0.7;
+}
+
+.DLStatus
+{
+	width: fill-parent-flow( 1.0 );
+	vertical-align: center;
+	color: menuDim;
+	font-family: menuFont;
+	font-size: 17px;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.DLGetPlayer,
+.DLClose,
+.DLReset
+{
+	vertical-align: center;
+	height: 38px;
+	margin-left: 12px;
+}
+
+.DLGetPlayer .DLButtonText,
+.DLClose .DLButtonText,
+.DLReset .DLButtonText
+{
+	font-family: menuPosterFont;
+	font-weight: bold;
+	text-transform: uppercase;
+}
+
+.DLGetPlayer { visibility: collapse; background-color: #9d3230; }
+.DLGetPlayer .DLButtonText { color: menuText; }
+#DLMenuRoot.NeedsPlayer .DLGetPlayer { visibility: visible; }
+
+.DLMiddle
+{
+	flow-children: right;
+	width: 100%;
+	height: fill-parent-flow( 1.0 );
+}
+
+.DLSidebar
+{
+	flow-children: down;
+	width: 228px;
+	height: 100%;
+	padding: 14px 0px 0px 20px;
+}
+
+.DLTab
+{
+	width: 200px; /* the game gives buttons at 100% more than their share */
+	height: 46px;
+	margin-bottom: 4px;
+	background-color: #00000000;
+}
+
+.DLTab .DLButtonText
+{
+	horizontal-align: left;
+	margin-left: 20px;
+	color: #ffefd788;
+	font-family: menuNameFont;
+	font-size: 23px;
+	font-weight: bold;
+	text-transform: uppercase;
+}
+
+.DLPages
+{
+	width: fill-parent-flow( 1.0 );
+	height: 100%;
+}
+
+.DLPage
+{
+	visibility: collapse;
+	flow-children: down;
+	width: 100%;
+	height: 100%;
+	padding: 4px 28px 12px 24px;
+	overflow: squish scroll;
+}
+
+.DLPage.Chosen { visibility: visible; }
+
+.DLPageTitle
+{
+	width: 100%;
+	margin-bottom: 6px;
+	padding-left: 12px;
+	color: menuText;
+	font-family: menuPosterFont;
+	font-size: 30px;
+	font-weight: bold;
+	text-transform: uppercase;
+	opacity-mask: menuSpeckle 0.7;
+}
+
+/* ---- Options ---- */
+
+.DLRow
+{
+	width: 100%;
+	height: 48px;
+	padding: 0px 12px;
+	border-radius: 6px;
+	transition-property: background-color;
+	transition-duration: 0.1s;
+}
+
+.DLRow:hover { background-color: menuFaint; }
+.DLRow.Off { opacity: 0.35; }
+.DLRow.Hidden { visibility: collapse; }
+
+.DLLabel
+{
+	horizontal-align: left;
+	vertical-align: center;
+	color: menuSoft;
+	font-family: menuFont;
+	font-size: 19px;
+	font-weight: semi-bold;
+}
+
+.DLRow:hover .DLLabel { color: menuText; }
+
+.DLControls
+{
+	flow-children: right;
+	horizontal-align: right;
+	vertical-align: center;
+}
+
+.DLStep { width: 34px; height: 34px; }
+.DLStep .DLButtonText { font-size: 24px; }
+
+.DLBar
+{
+	width: 220px;
+	height: 10px;
+	margin: 0px 14px;
+	vertical-align: center;
+	background-color: menuInk;
+	border-radius: 5px;
+}
+
+.DLBarFill
+{
+	height: 100%;
+	background-color: menuGreen;
+	border-radius: 5px;
+}
+
+.DLValue
+{
+	width: 104px;
+	vertical-align: center;
+	text-align: right;
+	color: menuDim;
+	font-family: menuFont;
+	font-size: 18px;
+	font-weight: semi-bold;
+}
+
+.DLValue.Changed { color: menuGreen; }
+
+.DLChoice
+{
+	width: 248px;
+	vertical-align: center;
+	text-align: center;
+	color: menuText;
+	font-family: menuFont;
+	font-size: 19px;
+	font-weight: semi-bold;
+}
+
+.DLSegment
+{
+	height: 34px;
+	margin-left: 6px;
+}
+
+/* The game's own on and off switch */
+.DLToggle { width: 104px; height: 34px; background-color: #00000000; }
+.DLToggle .DLPaint { visibility: collapse; }
+.DLToggle .DLButtonText { horizontal-align: left; color: menuDim; }
+.DLToggle.Selected .DLButtonText { color: menuGreen; }
+
+.DLSwitch
+{
+	horizontal-align: right;
+	vertical-align: center;
+	width: 52px;
+	height: 26px;
+	background-image: url("s2r://panorama/images/buttons/switch_background.vsvg");
+	background-size: 100% 100%;
+}
+
+.DLKnob
+{
+	horizontal-align: left;
+	vertical-align: center;
+	width: 24px;
+	height: 24px;
+	margin: 0px 1px;
+	background-image: url("s2r://panorama/images/buttons/switch_handle_off.vsvg");
+	background-size: 100% 100%;
+}
+
+.DLToggle.Selected .DLKnob
+{
+	horizontal-align: right;
+	background-image: url("s2r://panorama/images/buttons/switch_handle_on.vsvg");
+}
+
+.DLPreset
+{
+	width: 794px;
+	height: 48px;
+	margin-bottom: 6px;
+	overflow: clip;
+}
+
+/* The brush stroke has a ragged end, which must fall outside or it runs through the description */
+.DLPreset .DLPaint { width: 950px; }
+
+.DLPreset .DLButtonText
+{
+	horizontal-align: left;
+	margin-left: 20px;
+	font-family: menuPosterFont;
+	font-size: 23px;
+	font-weight: bold;
+	text-transform: uppercase;
+}
+
+.DLPresetText
+{
+	horizontal-align: right;
+	vertical-align: center;
+	margin-right: 20px;
+	color: menuDim;
+	font-family: menuFont;
+	font-size: 16px;
+}
+
+.DLButton.Selected .DLPresetText { color: menuInk; }
+
+/* ---- Preview and footer ---- */
+
+.DLPreview
+{
+	width: 100%;
+	height: 230px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #1d2b2c ), to( #0c1010 ) );
+	border-top: 2px solid #00000066;
+	border-bottom: 2px solid #00000066;
+	overflow: clip;
+}
+
+.DLFooter
+{
+	width: 100%;
+	height: 62px;
+	padding: 0px 24px 0px 12px;
+}
+
+.DLHint
+{
+	horizontal-align: right;
+	vertical-align: center;
+	color: menuDim;
+	font-family: menuFont;
+	font-size: 16px;
+}
