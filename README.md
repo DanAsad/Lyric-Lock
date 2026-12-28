@@ -25,11 +25,11 @@ the music, faded into the background, then drift away.
 You need Windows 10 (version 2004 or later) or Windows 11, Deadlock and [Deadlock Mod Manager](https://deadlockmods.app).
 
 There are two files because a Deadlock mod can't see what Windows is playing and can't start a program. `LyricLock-mod.zip` draws the lyrics.
-`LyricLock.exe`, called Lyric Lock Player, finds out what's playing and fetches them.
+`LyricLock-player.zip` holds Lyric Lock Player, which finds out what's playing and fetches them.
 
 1. Download both files from the [latest release](https://github.com/DanAsad/Lyric-Lock/releases/latest).
 2. In Deadlock Mod Manager, add `LyricLock-mod.zip` as a local mod and turn it on.
-3. Double-click `LyricLock.exe` and choose **Set up**. You only do this once.
+3. Open `LyricLock-player.zip`, double-click `LyricLock.exe` inside it and choose **Set up**. You only do this once, and can delete the zip afterwards.
 4. Start Deadlock and play music.
 
 After that there is nothing to run or close. The player opens with the game and closes with it. Between games a small part of it stays
@@ -92,7 +92,7 @@ The writing styles are Fade, Rise, Wave, Pop, Drop, Slide, Flip, Spin and Focus.
 
 **No lyrics for any song**
 
-1. Look for the Lyric Lock Player icon near the clock while Deadlock is open. It may be behind the small arrow. If it isn't there, open `LyricLock.exe` again.
+1. Look for the Lyric Lock Player icon near the clock while Deadlock is open. It may be behind the small arrow. If it isn't there, open `LyricLock.exe` from the download again and choose **Update**.
 2. Right-click the icon. The first two lines name the song it sees and what happened when it looked for lyrics. Check that **Show lyrics** is ticked.
 3. Check that the mod is on in Deadlock Mod Manager, then restart Deadlock.
 
@@ -137,7 +137,7 @@ It isn't made or approved by Valve, so, as with any mod, you use it at your own 
 
 ## Remove
 
-1. Open `LyricLock.exe` and choose **Remove**. This deletes the player, its start-with-Windows entry, its settings, its log and its saved lyrics from `%LOCALAPPDATA%\LyricLock`.
+1. Open `LyricLock.exe`, from the download or from `%LOCALAPPDATA%\LyricLock`, and choose **Remove**. This deletes the player, its start-with-Windows entry, its settings, its log and its saved lyrics from `%LOCALAPPDATA%\LyricLock`.
 2. Turn off or delete the mod in Deadlock Mod Manager.
 
 ## How it works
@@ -176,7 +176,7 @@ You need Windows, the .NET 10 SDK, [Reduced CSDK 13](https://deadlockmodding.pag
 
     .\package.ps1
 
-This writes `LyricLock-mod.zip` and `LyricLock.exe` to `release\`. It never touches the game's folder. If your tools aren't in `D:\Tools`, change the paths at the top of `build.ps1`.
+This writes the two downloads, `LyricLock-mod.zip` and `LyricLock-player.zip`, to `release\`, along with a plain `LyricLock.exe` for the tests. It never touches the game's folder. If your tools aren't in `D:\Tools`, change the paths at the top of `build.ps1`.
 
 If you fork this, publish `index.html` on your own GitHub Pages and put its address in `config.json`. The port is in both `config.json` and `index.html`.
 

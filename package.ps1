@@ -1,6 +1,6 @@
-# Builds the two files people use, into release\:
-#   LyricLock-mod.zip   for Deadlock Mod Manager
-#   LyricLock.exe       Lyric Lock Player
+# Builds the two downloads into release\, and LyricLock.exe on its own for the tests:
+#   LyricLock-mod.zip      for Deadlock Mod Manager
+#   LyricLock-player.zip   Lyric Lock Player
 # Works offline. Never touches the game folder. Steam must be running (see build.ps1).
 param([string] $Dotnet = 'C:\Program Files\dotnet\dotnet.exe')
 $ErrorActionPreference = 'Stop'
@@ -17,5 +17,6 @@ New-Item -ItemType Directory -Force $release, "$work\no-downloads" | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'The player did not build.' }
 Copy-Item "$work\out\LyricLock.exe" $release -Force
 Compress-Archive "$PSScriptRoot\dist\pak98_dir.vpk" "$release\LyricLock-mod.zip" -Force
+Compress-Archive "$release\LyricLock.exe" "$release\LyricLock-player.zip" -Force
 
 Get-ChildItem $release | ForEach-Object { '{0,-20} {1,12:N0} bytes  {2}' -f $_.Name, $_.Length, (Get-FileHash $_.FullName).Hash.Substring(0, 16) }
