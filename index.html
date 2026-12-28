@@ -5,18 +5,21 @@
 <meta name="referrer" content="no-referrer">
 <title>Lyric Lock</title>
 <body>
-<p>Lyric Lock: this page passes lyric lines from a small app on your own PC to a Deadlock HUD mod. It keeps your lyric settings in this browser and sends nothing anywhere else.</p>
+<p>Lyric Lock: this page passes lyric lines from a small app on your own PC to a Deadlock HUD mod. If swaying with the mouse is on, it also passes how far your mouse moved. It keeps your lyric settings in this browser and sends nothing anywhere else.</p>
 <script>
-// To the mod: the title, as DLL2|seq|kind|{JSON}. Kinds: show, hide, song, prefs. The lyric text is always last.
+// To the mod: the title, as DLL2|seq|kind|{JSON}. Kinds: show, hide, song, prefs, mouse. The lyric text is always last.
 // From the mod: the part of the address after #, as JSON: {n: counter, prefs: {...}, songSync: ms}, or {n: counter} to ask for the saved ones.
 "use strict";
 
 const ENDPOINT = "http://127.0.0.1:38917/v1/state";
+const MOUSE_ENDPOINT = ENDPOINT.replace("state", "mouse");
 const POLL_MS = 300;
 const RETRY_MS = 1000;
 const MISSING_MS = 3000;
 const MAX_LINE_MS = 12000;  // nothing stays on screen longer, even if the next line is minutes away
 const TITLE_GAP_MS = 60;    // titles set faster than this can be merged, and the mod would miss one
+const MOUSE_GAP_MS = 30;     // mouse titles may be merged, as each one has the total so far
+const MOUSE_RETRY_MS = 5000;
 const SONGS_KEPT = 300;
 const SEEK_MS = 1500;        // a jump bigger than this moves the song title's progress bar
 const MAX_SYNC_MS = 5000;
@@ -60,6 +63,43 @@ function next() {
   setTimeout(next, TITLE_GAP_MS);
 }
 
+// The mouse, only while it is wanted and lyrics are playing. The player sends "x y" lines: how far it moved since the last.
+let mouse = null;
+let mouseRetryAt = 0;
+let mouseTimer = 0;
+const moved = { x: 0, y: 0 };
+function checkMouse() {
+  const wanted = prefs.mouse > 0 && !!state && state.playing && lines.length > 0;
+  if (!wanted && mouse) mouse.abort();
+  if (wanted && !mouse && performance.now() >= mouseRetryAt) followMouse(mouse = new AbortController());
+}
+async function followMouse(mine) {
+  try {
+    const response = await fetch(MOUSE_ENDPOINT, { cache: "no-store", signal: mine.signal });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+    for (let rest = "", part; !(part = await reader.read()).done;) {
+      const rows = (rest + part.value).split("\n");
+      rest = rows.pop();
+      for (const row of rows) {
+        const [x, y] = row.split(" ").map(Number);
+        if (Number.isFinite(x) && Number.isFinite(y)) { moved.x += x; moved.y += y; }
+      }
+      if (rows.length) sendMouse();
+    }
+  } catch {} // an older player has no mouse, and lyrics work without it
+  if (!mine.signal.aborted) mouseRetryAt = performance.now() + MOUSE_RETRY_MS;
+  mouse = null;
+}
+function sendMouse() {
+  if (mouseTimer) return;
+  mouseTimer = setTimeout(() => {
+    mouseTimer = 0;
+    if (sending) return sendMouse(); // a title that must not be merged was just set
+    document.title = "DLL2|" + ++seq + "|mouse|" + JSON.stringify(moved);
+  }, MOUSE_GAP_MS);
+}
+
 function hide(reason) {
   if (published === "hide " + reason) return;
   published = "hide " + reason;
@@ -86,6 +126,7 @@ function sendSong(now) {
 
 function render() {
   clearTimeout(boundary);
+  checkMouse();
   const now = state.positionMs + performance.now() - receivedAt + syncOf(prefs.sync) + syncOf(songSync());
   sendSong(now);
   if (!state.playing) return hide("paused");
@@ -129,6 +170,7 @@ async function poll() {
       clearTimeout(boundary);
       state = null; // forces a full reload of the lines when the player returns
       songSent = "";
+      checkMouse();
       hide("no player: " + error.message);
       delay = RETRY_MS;
     }
